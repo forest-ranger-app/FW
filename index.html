@@ -30,6 +30,8 @@ h1{font-size:34px;line-height:1.1;letter-spacing:-.4px;margin:4px 16px 14px}
 .r{color:var(--tint);font-weight:600;font-size:15px}
 .empty{color:var(--mute);text-align:center;padding:30px 24px}
 .note{margin:-10px 32px 22px;font-size:13px;color:var(--mute)}
+.search-wrap{margin:0 16px 16px}
+.search-in{width:100%;padding:10px 14px;border-radius:10px;border:.5px solid var(--sep);background:var(--card);color:var(--ink);font:16px/1.3 inherit}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--sep);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
 nav button{flex:1;position:relative;background:none;border:0;color:var(--mute);font:inherit;font-size:10px;padding:2px 0}
 nav button.on{color:var(--tint)}
@@ -133,7 +135,7 @@ var CT=[
 var RK=[["Secretary Punjab","Head of the department","🏛️"],["DG Punjab","Director General","🎖️"],["Chief Conservator of Forests","Zone in-charge","🧭"],["Conservator of Forests","Circle in-charge","🏛️"],["Deputy Conservator of Forests","Division in-charge","🏢"],["Assistant Conservator of Forests","Sub-division in-charge","🗺️"],["Forest Protection Officer","Range in-charge","🛡️"],["Inspector of Forests","Block in-charge","🔲"],["Forest Ranger","Beat in-charge","📍"]];
 var WEB=[["Official Website","fw.punjab.gov.pk","https://fw.punjab.gov.pk","🌐"],["Jobs","Latest vacancies","https://fw.punjab.gov.pk/jobs","💼"],["Tenders","Open tenders","https://fw.punjab.gov.pk/tenders","📑"],["Notifications","Official notifications","https://fw.punjab.gov.pk/notification-page","🔔"],["Rules and Regulations","Official rules list","https://fw.punjab.gov.pk/rules_and_regulations","📜"],["Contact Us","Official contact page","https://fw.punjab.gov.pk/contact_us","📞"]];
 var TABS=[["areas","🗺️","Areas"],["docs","📁","Documents"],["contacts","📞","Contacts"],["updates","🔔","Updates"],["more","⋯","More"]];
-var tab="areas",stk={areas:[],docs:[],contacts:[],updates:[],more:[]},fresh=[];
+var tab="areas",stk={areas:[],docs:[],contacts:[],updates:[],more:[]},fresh=[],ctQuery="";
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function kids(p){return N.filter(function(n){return n[1]===(p||0)})}
 function nm(id){return N.filter(function(n){return n[0]==id})[0][2]}
@@ -151,13 +153,55 @@ function go(t){if(tab==t&&stk[t].length)stk[t]=[];tab=t;if(t=="updates"){var s=s
 function docRow(d,dot){return R(GR[d.g][1],GR[d.g][2],d.t,d.s,{href:d.u,click:"return od(event,'"+d.id+"')",dot:dot,nochev:1,r:"Open"})}
 function od(e,id){if(!(window.claude&&claude.use))return true;e.preventDefault();var d=DOC.filter(function(x){return x.id==id})[0];
 (async function(){try{var dl=await claude.use("downloads");if(!dl){window.open(d.u,"_blank");return}var r=await fetch(d.u),b=await r.blob();await dl.save({filename:d.t.replace(/[^A-Za-z0-9 ]+/g," ").trim().replace(/\s+/g,"-")+".pdf",data:b})}catch(x){}})();return false}
+function loadExtraContacts(){
+  fetch("./contacts.json?v="+Date.now()).then(function(r){return r.ok?r.json():null}).then(function(list){
+    if(!Array.isArray(list)||!list.length)return;
+    var items=list.filter(function(x){return x&&x.approved!==false}).map(function(x){
+      var sub=[x.rank,x.forestDivision,x.forestRange].filter(Boolean).join(" · ");
+      return [x.fullName||"Unnamed",sub,x.mobileNumber||""];
+    });
+    if(!items.length)return;
+    var idx=CT.findIndex(function(g){return g[0]==="Added Contacts"});
+    if(idx>-1)CT[idx][3]=items;else CT.unshift(["Added Contacts","📒","#1f7a4d",items]);
+    if(tab==="contacts")render();
+  }).catch(function(){});
+}
+function onSearch(val){
+  ctQuery=val||"";
+  var pos=0;
+  var inp=document.getElementById("ct-search");
+  if(inp&&typeof inp.selectionStart==="number")pos=inp.selectionStart;
+  render();
+  var next=document.getElementById("ct-search");
+  if(next){next.focus();try{next.setSelectionRange(pos,pos)}catch(e){}}
+}
 function vAreas(){var p=stk.areas,cur=p.length?p[p.length-1]:null,lv=p.length,L=(!lv||p[0]=="t1")?LVT:LVO,mx=L.length,ch=kids(cur);
 var b=lv>=mx?'<div class="empty">This is the lowest level.</div>':(ch.length?G(ch.map(function(n){var c=kids(n[0]).length;return R(AI[lv],AC[lv],n[2],(c&&lv<mx-1)?c+" "+LVN[lv+1].toLowerCase():"",{click:"push('areas','"+n[0]+"')"})}).join(""),LVN[lv]):'<div class="empty">Nothing added at this level yet.</div>');
 return F(cur?nm(cur):"Areas",b,lv>0)}
 function vDocs(){var p=stk.docs;if(!p.length)return F("Documents",G(GR.map(function(g,i){var n=DOC.filter(function(d){return d.g==i}).length;return R(g[1],g[2],g[0],n+(n==1?" file":" files"),{click:"push('docs',"+i+")"})}).join("")));
 var i=p[0];return F(GR[i][0],G(DOC.filter(function(d){return d.g==i}).map(function(d){return docRow(d)}).join("")),1)}
-function vContacts(){var p=stk.contacts;if(!p.length)return F("Contacts",G(CT.map(function(g,i){return R(g[1],g[2],g[0],g[3].length+" contacts",{click:"push('contacts',"+i+")"})}).join(""))+'<div class="note">Source: fw.punjab.gov.pk. Names and numbers may be out of date; please verify before relying on them. Northern Zone contacts are not listed on the pages available.</div>');
-var g=CT[p[0]];return F(g[0],G(g[3].map(function(c){return R("",0,c[0],c[1],{href:"tel:"+c[2].replace(/-/g,""),tel:1,nochev:1,r:c[2]})}).join("")),1)}
+function vContacts(){
+  var p=stk.contacts;
+  if(!p.length){
+    var q=ctQuery.trim().toLowerCase(),body="";
+    var searchBox='<div class="search-wrap"><input id="ct-search" class="search-in" type="search" value="'+esc(ctQuery)+'" oninput="onSearch(this.value)" placeholder="Search name, division, range or number..."></div>';
+    if(q){
+      var hits=[];
+      CT.forEach(function(g){
+        g[3].forEach(function(c){
+          var hay=(c[0]+" "+c[1]+" "+c[2]+" "+g[0]).toLowerCase();
+          if(hay.indexOf(q)>-1)hits.push(R("",0,c[0],c[1]+" · "+g[0],{href:"tel:"+String(c[2]).replace(/[^+\d]/g,""),tel:1,nochev:1,r:c[2]}));
+        });
+      });
+      body=hits.length?G(hits.join(""),"Search results ("+hits.length+")"):'<div class="empty">No matching contacts found.</div>';
+    }else{
+      body=G(CT.map(function(g,i){return R(g[1],g[2],g[0],g[3].length+" contacts",{click:"push('contacts',"+i+")"})}).join(""));
+    }
+    return F("Contacts",searchBox+body+'<div class="note">Source: fw.punjab.gov.pk and contacts.json. Names and numbers may be out of date; please verify before relying on them.</div>');
+  }
+  var g=CT[p[0]];
+  return F(g[0],G(g[3].map(function(c){return R("",0,c[0],c[1],{href:"tel:"+String(c[2]).replace(/[^+\d]/g,""),tel:1,nochev:1,r:c[2]})}).join("")),1);
+}
 function vUpdates(){var L=DOC.slice().reverse();return F("Updates",G(L.map(function(d){return R(GR[d.g][1],GR[d.g][2],d.t,GR[d.g][0]+" · "+fmt(d.d),{href:d.u,click:"return od(event,'"+d.id+"')",dot:fresh.indexOf(d.id)>=0,nochev:1})}).join(""),"Latest uploads")+'<div class="note">New uploads appear here and the number shows on the Updates tab until you open it.</div>')}
 function vMore(){var p=stk.more;if(!p.length)return F("More",G(R("🎖️","#ff9f0a","Ranks","Hierarchy of the department",{click:"push('more','ranks')"})+R("💼","#0a84ff","Jobs and Tenders","Latest vacancies",{click:"push('more','jobs')"}))+G(WEB.map(function(w){return R(w[3],"#8e8e93",w[0],w[1],{href:w[2]})}).join(""),"Official website"));
 if(p[0]=="ranks")return F("Ranks",G(RK.map(function(r){return R(r[2],"#34c759",r[0],r[1],{nochev:1})}).join(""),"Top to bottom"),1);
@@ -165,7 +209,7 @@ return F("Jobs and Tenders",G(R("💼","#0a84ff","Jobs","Open the official jobs 
 function render(){var s=stk[tab],h=tab=="areas"?vAreas():tab=="docs"?vDocs():tab=="contacts"?vContacts():tab=="updates"?vUpdates():vMore();
 document.getElementById("app").innerHTML=h;var c=newCount();
 document.getElementById("tabs").innerHTML=TABS.map(function(t){return '<button class="'+(tab==t[0]?"on":"")+'" onclick="go(\''+t[0]+'\')"><span>'+t[1]+"</span>"+t[2]+(t[0]=="updates"&&c&&tab!="updates"?"<i>"+c+"</i>":"")+"</button>"}).join("")}
-N=N.map(function(n){return n});render();
+N=N.map(function(n){return n});render();loadExtraContacts();
 </script>
 </body>
 </html>
