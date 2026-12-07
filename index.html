@@ -213,3 +213,339 @@ N=N.map(function(n){return n});render();loadExtraContacts();
 </script>
 </body>
 </html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Forest Ranger">
+<title>Forest Ranger</title>
+<style>
+:root{--bg:#f2f2f7;--card:#fff;--ink:#000;--mute:#8a8a8e;--sep:#c6c6c8;--tint:#1f7a4d;--red:#ff3b30;--bar:rgba(249,249,249,.85);box-sizing:border-box}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--ink:#fff;--mute:#98989d;--sep:#38383a;--tint:#4cc38a;--bar:rgba(29,29,31,.85)}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+.bar{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:calc(44px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) 8px 0;background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
+.back{justify-self:start;background:none;border:0;color:var(--tint);font:inherit;padding:10px 8px}
+.bt{font-weight:600;font-size:17px;max-width:55vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+h1{font-size:34px;line-height:1.1;letter-spacing:-.4px;margin:4px 16px 14px}
+.sh{margin:0 32px 6px;font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.2px}
+.group{background:var(--card);border-radius:12px;margin:0 16px 22px;overflow:hidden}
+.row{position:relative;display:flex;align-items:center;gap:12px;padding:10px 14px;color:var(--ink);text-decoration:none;min-height:52px}
+.row:not(:last-child)::after{content:"";position:absolute;left:56px;right:0;bottom:0;height:.5px;background:var(--sep)}
+.row:active{background:rgba(128,128,128,.15)}
+.ic{flex:none;width:30px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:17px}
+.tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.tx b{font-weight:400}
+.tx small{color:var(--mute);font-size:13px;margin-top:1px}
+.ch{color:var(--sep);font-size:22px;font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--tint)}
+.r{color:var(--tint);font-weight:600;font-size:15px}
+.empty{color:var(--mute);text-align:center;padding:30px 24px}
+.note{margin:-10px 32px 22px;font-size:13px;color:var(--mute)}
+.search-wrap{margin:0 16px 16px}
+.search-in{width:100%;padding:10px 14px;border-radius:10px;border:.5px solid var(--sep);background:var(--card);color:var(--ink);font:16px/1.3 inherit}
+.fcard{background:var(--card);border-radius:12px;margin:0 16px 22px;padding:16px}
+.flbl{display:block;font-size:13px;color:var(--mute);margin:0 0 6px}
+.finp{width:100%;padding:11px 12px;border-radius:10px;border:.5px solid var(--sep);background:var(--bg);color:var(--ink);font:16px/1.3 inherit;margin-bottom:14px}
+.fchk{display:flex;align-items:flex-start;gap:10px;font-size:14px;line-height:1.35;margin:4px 0 16px;color:var(--ink)}
+.fchk input{width:18px;height:18px;margin-top:2px;accent-color:var(--tint);flex:none}
+.fbtn{width:100%;padding:13px;border:0;border-radius:11px;background:var(--tint);color:#fff;font:600 17px/1.2 inherit}
+.fbtn:disabled{opacity:.6}
+.fmsg{font-size:14px;margin-bottom:12px;line-height:1.35}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--sep);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
+nav button{flex:1;position:relative;background:none;border:0;color:var(--mute);font:inherit;font-size:10px;padding:2px 0}
+nav button.on{color:var(--tint)}
+nav span{display:block;font-size:24px;line-height:1.2;filter:grayscale(1);opacity:.7}
+nav button.on span{filter:none;opacity:1}
+nav i{position:absolute;top:-2px;left:calc(50% + 6px);min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font:600 12px/18px system-ui;font-style:normal;padding:0 5px}
+:focus-visible{outline:2px solid var(--tint);outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav id="tabs"></nav>
+<script>
+var SHEET_API="https://script.google.com/macros/s/AKfycbz05WHFGPvddHfCKvJRl81BAxm9MTXR0JOFGAORDEsU4fz9fq8ddzrB0Nx_xi_Rtaihug/exec";
+var LVT=["Forest Type","Zone","Circle","Division","Range","Block","Beat"],LVO=["Forest Type","Zone","Circle"];
+var LVN=["Forest Types","Zones","Circles","Divisions","Ranges","Blocks","Beats"];
+var AI=["🌳","🧭","🏛️","🏢","🗺️","🔲","📍"],AC=["#34c759","#0a84ff","#ff9f0a","#bf5af2","#ff375f","#64d2ff","#ff453a"];
+var N=[["t1",0,"Territorial"],["t2",0,"Extension"],["t3",0,"Working Plans"],
+["z1","t1","Northern Zone"],["z2","t1","Central Zone"],["z3","t1","Southern Zone"],
+["c1","z1","Rawalpindi Forest Circle"],["d1","c1","Rawalpindi North Forest Division"],["d2","c1","Rawalpindi South Forest Division"],
+["c2","z1","Potohar Forest Circle"],["d3","c2","Attock Forest Division"],["d4","c2","Jhelum Forest Division"],
+["c4","z1","Sargodha Forest Circle"],["d8","c4","Sargodha Forest Division"],["d9","c4","Khushab Forest Division"],["d10","c4","Bhakkar Forest Division"],["d11","c4","Mianwali Forest Division"],
+["c3","z2","Lahore Forest Circle"],["d5","c3","Lahore Forest Division"],["d6","c3","Kasur Forest Division"],["d7","c3","Okara Forest Division"],["d12","c3","Sheikhupura / Nankana Sahib Forest Division"],
+["c5","z2","Faisalabad Forest Circle"],["d13","c5","Faisalabad Forest Division"],["d14","c5","Jhang Forest Division"],
+["c6","z2","Gujranwala Forest Circle"],["d15","c6","Gujranwala Forest Division"],["d16","c6","Sialkot Forest Division"],
+["c7","z2","Gujrat Forest Circle"],["d17","c7","Gujrat Forest Division"],
+["c8","z2","Range Management Circle, Lahore"],["d18","c8","Range Management Division, Chakwal"],["d19","c8","Range Management Division, Bahawalpur"],["d20","c8","Range Management Division, DG Khan"],["d21","c8","Range Management Division, Bhakkar"],
+["c9","z3","Multan Forest Circle"],["d22","c9","Multan Forest Division"],["d23","c9","Sahiwal Forest Division"],["d24","c9","Chichawatni Forest Division"],
+["c10","z3","Bahawalpur Forest Circle"],["d25","c10","Bahawalpur Forest Division"],["d26","c10","LNP Bahawalpur Forest Division"],["d27","c10","Rahim Yar Khan Forest Division"],["d28","c10","Bahawalnagar Forest Division"],
+["c11","z3","DG Khan Forest Circle"],["d29","c11","Muzaffargarh Forest Division"],["d30","c11","Layyah Forest Division"],["d31","c11","Rajanpur Forest Division"],["d32","c11","DG Khan Forest Division"],
+["ze1","t2","Northern Zone"],["ze2","t2","Central Zone"],["ze3","t2","Southern Zone"],["ce1","ze1","Extension Circle, Rawalpindi"],["ce2","ze3","Extension Circle, Multan"],
+["zw1","t3","Northern Zone"],["zw2","t3","Central Zone"],["zw3","t3","Southern Zone"],["cw1","zw1","Development & Working Plan Circle, Rawalpindi"]];
+var GR=[["Forest Act","⚖️","#0a84ff"],["Rules","📜","#ff9f0a"],["SOPs","🛠️","#8e8e93"],["Transfer / Posting Orders","🔄","#34c759"],["Forms & Proformas","📝","#bf5af2"],["Rates & Tables","📊","#ff375f"],["Orders & Instructions","📋","#64d2ff"]];
+var D="2026-12-06";
+var DOC=[
+[0,"Forest (Amendment) Act 2025","Punjab Gazette, 18 Dec 2025","forest-amendment-act-2025.pdf"],
+[0,"Forest (Amendment) Act 2025, Urdu translation","Unofficial Urdu translation","forest-amendment-act-2025-urdu.pdf"],
+[1,"Punjab Forest Offences Rules 2024","Notified 1 Nov 2024","forest-offences-rules-2024.pdf"],
+[1,"Punjab Forest Transit Rules 2024","Notified 30 Jan 2025","forest-transit-rules-2024.pdf"],
+[1,"Punjab Wildlife Rules 1974, Amendments","Notified 30 Oct 2025","wildlife-rules.pdf"],
+[2,"Replenishment Cost SOP","Order dated 19 Nov 2024","replenishment-cost-order-19-11-2024.pdf"],
+[3,"Forest Rangers transfer, Okara and Kasur Divisions","Order dated 26 Nov 2026","transfer-okara-kasur-26-11-2026.pdf"],
+[4,"Charge Report, Forest Ranger (Beat)","Beat charge report form","charge-report-forest-ranger.pdf"],
+[4,"Charge Report, Inspector Forest (Block)","Block charge report form","charge-report-inspector-forest.pdf"],
+[4,"Charge handover instructions","Letter dated 3 Sep 2026","charge-report-instructions-03-09-2026.pdf"],
+[4,"Supurdari Form","Timber custody form","supurdari-form.pdf"],
+[4,"Saw mill and timber depot registration notice","7-day registration notice","saw-mill-registration-notice.pdf"],
+[5,"Schedule of Value and Compensation 2024","Rates for forest offences","schedule-rates-2024.pdf"],
+[5,"Volume Tables","Shisham, Kikar, Simal, Eucalyptus, Poplar, Mulberry, Others","volume-table.pdf"],
+[6,"Plantation failure, supervision and accountability","Letter dated 23 Sep 2026","plantation-failure-instructions-23-09-2026.pdf"],
+[6,"Appeal order, DG Khan Forest Circle","Order dated 14 Nov 2026","appeal-order-dg-khan-14-11-2026.pdf"]
+].map(function(x,i){return{id:"D"+i,g:x[0],t:x[1],s:x[2],u:x[3],d:D}});
+var CT=[
+["Head Offices","🏛️","#ff9f0a",[
+["Secretary Office, Forestry & Wildlife Dept.","108-Ravi Road, Lahore","042-99212361"],
+["Publicity Division","24-Cooper Road, Lahore","042-99200796"],
+["DG Khan Forest Circle Office","Conservator of Forests office","064-9260212"]]],
+["Central Zone","🧭","#0a84ff",[
+["Muhammad Javed Gill","Chief Conservator of Forests, Central Zone, Lahore","0300-9692284"],
+["Wajeeh ud Din Ahmad","Conservator of Forests, Lahore","0333-7755577"],
+["Muhammad Shahid Tabassum","DFO Lahore","0300-6468654"],
+["Imran Sattar","DFO Kasur","0300-1008967"],
+["Khalid Javed Bhutta","DFO Sheikhupura / Nankana Sahib","0300-7722307"],
+["Tariq Mehmood","DFO Okara","0333-6104069"],
+["Manzoor Ahmad","Conservator of Forests, Faisalabad","0333-8774411"],
+["Fiaz Ahmad Khan","DFO Jhang","0300-6600246"],
+["Anser Rasool","DFO Faisalabad","0321-4678414"],
+["Mazhar Masood","Conservator of Forests, Gujranwala and Gujrat","0300-7968827"],
+["Abdul Rahim","DFO Gujranwala","0300-9645855"],
+["Muhammad Naeem Ashiq","DFO Sialkot","0306-3339593"],
+["Moazzam Saeed","DFO Gujrat","0300-4326200"],
+["Anwar ul Haq","Conservator of Forests, Range Management Circle, Lahore","0312-6569878"],
+["Muhammad Khalil","DFO Range Management, Chakwal","0333-4485838"],
+["Rizwan Ahmad","DFO Range Management, Bahawalpur","0345-8182111"],
+["Dr. Muhammad Mushtaq","DFO Range Management, DG Khan","0337-1689276"],
+["Nadeem Ashraf","DFO Range Management, Bhakkar","0313-5820996"]]],
+["Southern Zone","🧭","#34c759",[
+["Khalid Mehmood","Chief Conservator of Forests, Southern Zone, Multan","0303-5003001"],
+["Muhammad Saleem","Conservator of Forests, Multan","0300-6641631"],
+["Rashid Mehmood","DFO Multan","0333-4337515"],
+["Waseem Sajjad","DFO Sahiwal (additional charge Chichawatni)","0314-6018080"],
+["Muhammad Gohar Mushtaq","Conservator of Forests, Bahawalpur","0315-5110788"],
+["Irshad Ullah","DFO Bahawalpur","0341-4464444"],
+["Nadeem Ashraf","DFO LNP Bahawalpur","0313-5820996"],
+["Javed Iqbal","DFO Rahim Yar Khan","0300-4589942"],
+["Tariq Mehmood Ahmad Sanawan","DFO Muzaffargarh","0300-8739815"],
+["Iftikhar Ali","DFO Layyah","0344-7968231"],
+["Azhar Abbas","DFO Rajanpur","0300-6765576"],
+["Qasir Abbas","DFO DG Khan","0342-7149009"]]],
+["Extension and Research","🌱","#bf5af2",[
+["Syed Nadeem Abbass","DFO Extension and Publicity, Lahore","0323-6400700"],
+["Muhammad Ali Butt","DFO Extension, Faisalabad","0345-9626395"],
+["Syed Jawad Hussain","DFO Extension, Sahiwal","0321-8490317"],
+["Muhammad Khalid","Conservator of Forests, Extension Circle, Multan","0336-6974641"],
+["Mushtaq Hussain Chughtai","DFO Extension, Multan","0333-6618797"],
+["Shahid Hameed","DFO Extension, Bahawalpur","0332-6270261"],
+["Sajid Qudoos Awan","Conservator of Forests, Extension Circle, Rawalpindi","0346-5214896"],
+["Mehr Muhammad Asif","DFO Extension, Sargodha","0334-7414788"],
+["Sajjad Haider Zaidi","DFO Extension, Rawalpindi","0333-8045519"],
+["Dr. Aqeela Mobeen Akhtar","Director, Punjab Forestry Research Institute, Faisalabad","0322-6051174"],
+["Nida Zahra","DFO Pest Control, Lahore","0321-7006333"]]]];
+var RK=[["Secretary Punjab","Head of the department","🏛️"],["DG Punjab","Director General","🎖️"],["Chief Conservator of Forests","Zone in-charge","🧭"],["Conservator of Forests","Circle in-charge","🏛️"],["Deputy Conservator of Forests","Division in-charge","🏢"],["Assistant Conservator of Forests","Sub-division in-charge","🗺️"],["Forest Protection Officer","Range in-charge","🛡️"],["Inspector of Forests","Block in-charge","🔲"],["Forest Ranger","Beat in-charge","📍"]];
+var WEB=[["Official Website","fw.punjab.gov.pk","https://fw.punjab.gov.pk","🌐"],["Jobs","Latest vacancies","https://fw.punjab.gov.pk/jobs","💼"],["Tenders","Open tenders","https://fw.punjab.gov.pk/tenders","📑"],["Notifications","Official notifications","https://fw.punjab.gov.pk/notification-page","🔔"],["Rules and Regulations","Official rules list","https://fw.punjab.gov.pk/rules_and_regulations","📜"],["Contact Us","Official contact page","https://fw.punjab.gov.pk/contact_us","📞"]];
+var TABS=[["areas","🗺️","Areas"],["docs","📁","Documents"],["contacts","📞","Contacts"],["updates","🔔","Updates"],["more","⋯","More"]];
+var tab="areas",stk={areas:[],docs:[],contacts:[],updates:[],more:[]},fresh=[],ctQuery="",jsonList=[],sheetList=[],formStatus="";
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function kids(p){return N.filter(function(n){return n[1]===(p||0)})}
+function nm(id){var m=N.filter(function(n){return n[0]==id})[0];return m?m[2]:""}
+function fmt(d){var a=d.split("-"),m=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];return +a[2]+" "+m[+a[1]-1]+" "+a[0]}
+function seen(){try{return JSON.parse(localStorage.getItem("fr_seen")||"[]")}catch(e){return[]}}
+function setSeen(a){try{localStorage.setItem("fr_seen",JSON.stringify(a))}catch(e){}}
+function newCount(){var s=seen();return DOC.filter(function(d){return s.indexOf(d.id)<0}).length}
+function R(ic,col,t,s,o){o=o||{};var tag=o.href?"a":"div",at=o.href?' href="'+esc(o.href)+'"'+(o.tel?"":' target="_blank" rel="noopener"'):"";if(o.click)at+=' onclick="'+o.click+'"';
+return "<"+tag+' class="row"'+at+">"+(ic?'<span class="ic" style="background:'+col+'">'+ic+"</span>":"")+'<span class="tx"><b>'+esc(t)+"</b>"+(s?"<small>"+esc(s)+"</small>":"")+"</span>"+(o.dot?'<i class="dot"></i>':"")+(o.r?'<span class="r">'+o.r+"</span>":"")+(o.nochev?"":'<span class="ch">›</span>')+"</"+tag+">"}
+function G(rows,head){return (head?'<div class="sh">'+esc(head)+"</div>":"")+'<div class="group">'+rows+"</div>"}
+function F(title,body,isChild){return '<div class="bar">'+(isChild?'<button class="back" onclick="back()">‹ Back</button>':"<span></span>")+'<span class="bt">'+(isChild?esc(title):"")+"</span><span></span></div><h1>"+esc(title)+"</h1>"+body}
+function push(t,v){stk[t].push(v);render();scrollTo(0,0)}
+function back(){stk[tab].pop();formStatus="";render();scrollTo(0,0)}
+function go(t){if(tab==t&&stk[t].length)stk[t]=[];tab=t;if(t=="updates"){var s=seen();fresh=DOC.filter(function(d){return s.indexOf(d.id)<0}).map(function(d){return d.id});setSeen(DOC.map(function(d){return d.id}))}render();scrollTo(0,0)}
+function docRow(d,dot){return R(GR[d.g][1],GR[d.g][2],d.t,d.s,{href:d.u,click:"return od(event,'"+d.id+"')",dot:dot,nochev:1,r:"Open"})}
+function od(e,id){if(!(window.claude&&claude.use))return true;e.preventDefault();var d=DOC.filter(function(x){return x.id==id})[0];
+(async function(){try{var dl=await claude.use("downloads");if(!dl){window.open(d.u,"_blank");return}var r=await fetch(d.u),b=await r.blob();await dl.save({filename:d.t.replace(/[^A-Za-z0-9 ]+/g," ").trim().replace(/\s+/g,"-")+".pdf",data:b})}catch(x){}})();return false}
+function mapItems(list){
+  return (Array.isArray(list)?list:[]).filter(function(x){return x&&x.approved!==false&&(x.fullName||x.mobileNumber)}).map(function(x){
+    var sub=[x.rank,x.forestDivision,x.forestRange].filter(Boolean).join(" · ");
+    return [x.fullName||"Unnamed",sub,x.mobileNumber||""];
+  });
+}
+function syncAddedGroup(){
+  var merged=[],seenKeys={};
+  jsonList.concat(sheetList).forEach(function(item){
+    var key=(item[0]+"|"+item[2]).toLowerCase();
+    if(!seenKeys[key]){seenKeys[key]=1;merged.push(item)}
+  });
+  var idx=CT.findIndex(function(g){return g[0]==="Added Contacts"});
+  if(merged.length){
+    if(idx>-1)CT[idx][3]=merged;else CT.unshift(["Added Contacts","📒","#1f7a4d",merged]);
+  }
+  if(tab==="contacts"&&!stk.contacts.length)render();
+}
+function loadExtraContacts(){
+  fetch("./contacts.json?v="+Date.now()).then(function(r){return r.ok?r.json():[]}).then(function(list){
+    jsonList=mapItems(list);syncAddedGroup();
+  }).catch(function(){});
+  if(SHEET_API){
+    fetch(SHEET_API+"?t="+Date.now()).then(function(r){return r.ok?r.json():[]}).then(function(list){
+      sheetList=mapItems(list);syncAddedGroup();
+    }).catch(function(){});
+  }
+}
+function onSearch(val){
+  ctQuery=val||"";
+  var pos=0,inp=document.getElementById("ct-search");
+  if(inp&&typeof inp.selectionStart==="number")pos=inp.selectionStart;
+  render();
+  var next=document.getElementById("ct-search");
+  if(next){next.focus();try{next.setSelectionRange(pos,pos)}catch(e){}}
+}
+function submitContact(e){
+  e.preventDefault();
+  var name=document.getElementById("f-name").value.trim();
+  var rank=document.getElementById("f-rank").value;
+  var div=document.getElementById("f-div").value.trim();
+  var rng=document.getElementById("f-rng").value.trim();
+  var mob=document.getElementById("f-mob").value.trim();
+  var ok=document.getElementById("f-ok").checked;
+  var btn=document.getElementById("f-btn");
+  if(!name||!mob||!ok){
+    formStatus='<div class="fmsg" style="color:var(--red)">Please enter name, mobile number, and confirm accuracy.</div>';
+    render();return;
+  }
+  var payload={fullName:name,rank:rank,forestDivision:div,forestRange:rng,mobileNumber:mob,submittedAt:new Date().toISOString()};
+  if(!SHEET_API){
+    jsonList.push(mapItems([payload])[0]||[name,[rank,div,rng].filter(Boolean).join(" · "),mob]);
+    syncAddedGroup();
+    formStatus='<div class="fmsg" style="color:var(--tint)">Saved locally for this session.</div>';
+    render();return;
+  }
+  if(btn)btn.disabled=true;
+  formStatus='<div class="fmsg" style="color:var(--mute)">Submitting contact...</div>';
+  render();
+  fetch(SHEET_API,{method:"POST",mode:"no-cors",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)})
+    .then(function(){
+      sheetList.push(mapItems([payload])[0]||[name,[rank,div,rng].filter(Boolean).join(" · "),mob]);
+      syncAddedGroup();
+      formStatus='<div class="fmsg" style="color:var(--tint)">Submitted for review.</div>';
+      render();
+    })
+    .catch(function(){
+      formStatus='<div class="fmsg" style="color:var(--red)">Could not submit right now. Please try again.</div>';
+      render();
+    });
+}
+function renderAreas(){
+  var s=stk.areas;
+  if(!s.length){
+    var rows=kids(0).map(function(n,i){return R(AI[i]||"🌳",AC[i]||"#34c759",n[2],"",{click:"push('areas','"+n[0]+"')"})}).join("");
+    return F("Areas",G(rows,"Hierarchy"),false);
+  }
+  var cur=s[s.length-1],lvl=s.length;
+  var ch=kids(cur);
+  var lvList=(cur.indexOf("t")===0)?LVO:LVT;
+  var sub=lvList[lvl]||"Sub-units";
+  var body=ch.length
+    ?G(ch.map(function(n){return R(AI[lvl]||"📍",AC[lvl]||"#1f7a4d",n[2],sub,{click:"push('areas','"+n[0]+"')"})}).join(""),LVN[lvl]||sub)
+    :'<div class="empty">No lower units listed here.</div>';
+  return F(nm(cur),body,true);
+}
+function renderDocs(){
+  var s=stk.docs;
+  if(!s.length){
+    var rows=GR.map(function(g,idx){
+      var cnt=DOC.filter(function(d){return d.g===idx}).length;
+      return R(g[1],g[2],g[0],cnt+" document"+(cnt===1?"":"s"),{click:"push('docs',"+idx+")"});
+    }).join("");
+    return F("Documents",G(rows,"Categories"),false);
+  }
+  var gi=s[0],g=GR[gi];
+  var list=DOC.filter(function(d){return d.g===gi});
+  var body=list.length?G(list.map(function(d){return docRow(d,false)}).join(""),g[0]):'<div class="empty">No documents in this category.</div>';
+  return F(g[0],body,true);
+}
+function renderContacts(){
+  var s=stk.contacts;
+  if(s[0]==="add"){
+    var opts=RK.map(function(r){return '<option value="'+esc(r[0])+'">'+esc(r[0])+"</option>"}).join("");
+    var body='<form class="fcard" onsubmit="submitContact(event)">'+
+      '<label class="flbl" for="f-name">Full Name *</label><input class="finp" id="f-name" required placeholder="e.g. Muhammad Ali">'+
+      '<label class="flbl" for="f-rank">Rank / Designation</label><select class="finp" id="f-rank"><option value="">Select rank</option>'+opts+'</select>'+
+      '<label class="flbl" for="f-div">Forest Division</label><input class="finp" id="f-div" placeholder="e.g. Lahore Forest Division">'+
+      '<label class="flbl" for="f-rng">Forest Range / Beat</label><input class="finp" id="f-rng" placeholder="Optional">'+
+      '<label class="flbl" for="f-mob">Mobile / Phone *</label><input class="finp" id="f-mob" type="tel" required placeholder="0300-0000000">'+
+      '<label class="fchk"><input type="checkbox" id="f-ok" required><span>I confirm these contact details are accurate for departmental reference.</span></label>'+
+      formStatus+
+      '<button class="fbtn" id="f-btn" type="submit">Submit Contact</button>'+
+      '</form>';
+    return F("Add Contact",body,true);
+  }
+  var q=ctQuery.trim().toLowerCase();
+  var groups="";
+  CT.forEach(function(grp){
+    var items=grp[3].filter(function(c){
+      if(!q)return true;
+      return (c[0]+" "+c[1]+" "+c[2]+" "+grp[0]).toLowerCase().indexOf(q)>-1;
+    });
+    if(items.length){
+      var rows=items.map(function(c){
+        var tel=c[2]?{href:"tel:"+c[2].replace(/[^+\d]/g,""),tel:1,r:c[2],nochev:1}:{nochev:1};
+        return R(grp[1],grp[2],c[0],c[1],tel);
+      }).join("");
+      groups+=G(rows,grp[0]);
+    }
+  });
+  var addRow=G(R("➕","#1f7a4d","Add a Contact","Submit directory entry",{click:"formStatus='';push('contacts','add')"}));
+  var search='<div class="search-wrap"><input class="search-in" id="ct-search" type="search" value="'+esc(ctQuery)+'" oninput="onSearch(this.value)" placeholder="Search name, designation, or office"></div>';
+  return F("Contacts",search+addRow+(groups||'<div class="empty">No matching contacts.</div>'),false);
+}
+function renderUpdates(){
+  var rows=DOC.slice().reverse().map(function(d){return docRow(d,fresh.indexOf(d.id)>-1)}).join("");
+  return F("Updates",G(rows,"Recent Documents")+'<div class="note">Catalog last updated '+fmt(D)+".</div>",false);
+}
+function renderMore(){
+  var s=stk.more;
+  if(s[0]==="ranks"){
+    var rows=RK.map(function(r){return R(r[2],"#1f7a4d",r[0],r[1],{nochev:1})}).join("");
+    return F("Ranks & Roles",G(rows,"Departmental Hierarchy"),true);
+  }
+  var menu=G(R("🎖️","#1f7a4d","Ranks & Roles","Departmental hierarchy",{click:"push('more','ranks')"}));
+  var links=G(WEB.map(function(w){return R(w[3],"#0a84ff",w[0],w[1],{href:w[2],nochev:1,r:"Link"})}).join(""),"Official Links");
+  return F("More",menu+links,false);
+}
+function renderTabs(){
+  var nc=newCount();
+  document.getElementById("tabs").innerHTML=TABS.map(function(t){
+    var on=tab===t[0]?' class="on"':"";
+    var badge=(t[0]==="updates"&&nc>0)?"<i>"+nc+"</i>":"";
+    return '<button type="button"'+on+' onclick="go(\''+t[0]+'\')"><span>'+t[1]+"</span>"+badge+esc(t[2])+"</button>";
+  }).join("");
+}
+function render(){
+  var html="";
+  if(tab==="areas")html=renderAreas();
+  else if(tab==="docs")html=renderDocs();
+  else if(tab==="contacts")html=renderContacts();
+  else if(tab==="updates")html=renderUpdates();
+  else html=renderMore();
+  document.getElementById("app").innerHTML=html;
+  renderTabs();
+}
+loadExtraContacts();
+render();
+</script>
+</body>
+</html>
